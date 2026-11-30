@@ -135,6 +135,7 @@ default_netflix = "https://t.me/c/3923455524/78"
 default_canva = "https://t.me/c/3923455524/84"
 default_capcut = "https://t.me/c/3923455524/85"
 default_teleprem = "https://t.me/c/3923455524/82"
+default_disney = "https://t.me/c/3923455524/89"
 
 # ── RULES STANDAR (PEMBELI) ──
 KEYWORD_RULES = {
@@ -143,6 +144,7 @@ KEYWORD_RULES = {
     "netf1ix": default_netflix,
     "n3tflix": default_netflix,
     "netf": default_netflix,
+    "disney": default_disney,
     "teleprem": default_teleprem,
     "telepreem": default_teleprem,
     "teleeprem": default_teleprem,
@@ -166,6 +168,7 @@ SELLER_KEYWORD_RULES = {
     "netf1ix": default_netflix,
     "n3tflix": default_netflix,
     "netf": default_netflix,
+    "disney": default_disney,
     "teleprem": default_teleprem,
     "telepreem": default_teleprem,
     "teleeprem": default_teleprem,
