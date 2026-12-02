@@ -382,6 +382,66 @@ def is_ubot_muted_in_base(base_chat_id, ubot_idx):
 def mark_ubot_muted_in_base(base_chat_id, ubot_idx, duration=DEFAULT_MUTE_COOLDOWN):
     BASE_MUTED_UBOTS[(base_chat_id, ubot_idx)] = time.time() + duration
 
+def _format_sisa_waktu(seconds):
+    seconds = max(0, int(seconds))
+    jam, sisa = divmod(seconds, 3600)
+    menit, detik = divmod(sisa, 60)
+    if jam > 0:
+        return f"{jam}j {menit}m"
+    if menit > 0:
+        return f"{menit}m {detik}d"
+    return f"{detik}d"
+
+@bot.on(events.NewMessage(chats=ADMIN_GROUP_ID, pattern=r'^/cekmutebase$'))
+async def cek_mute_base(event):
+    now = time.time()
+    # Bersihkan dulu yang sudah expired biar tampilannya akurat
+    expired_keys = [k for k, exp in BASE_MUTED_UBOTS.items() if now >= exp]
+    for k in expired_keys:
+        del BASE_MUTED_UBOTS[k]
+
+    if not BASE_MUTED_UBOTS:
+        await event.reply("🟢 **Tidak ada userbot yang sedang ke-mute di base mana pun.**")
+        return
+
+    # Kelompokkan berdasarkan base_chat_id
+    by_base = {}
+    for (base_id, ubot_idx), exp in sorted(BASE_MUTED_UBOTS.items()):
+        by_base.setdefault(base_id, []).append((ubot_idx + 1, exp - now))
+
+    lines = ["🔇 **DAFTAR USERBOT KE-MUTE PER BASE:**\n"]
+    for base_id, entries in by_base.items():
+        lines.append(f"📍 **Base:** `{base_id}`")
+        for ubot_num, sisa in entries:
+            lines.append(f"  • Userbot {ubot_num} — sisa `{_format_sisa_waktu(sisa)}`")
+        lines.append("")
+
+    lines.append("💡 *Gunakan `/resetmutebase` (semua) atau `/resetmutebase <ubot_num>` untuk menghapus.*")
+    await event.reply("\n".join(lines))
+
+@bot.on(events.NewMessage(chats=ADMIN_GROUP_ID, pattern=r'^/resetmutebase(?:\s+(\d+))?$'))
+async def reset_mute_base(event):
+    ubot_arg = event.pattern_match.group(1)
+
+    if not BASE_MUTED_UBOTS:
+        await event.reply("ℹ️ **Daftar mute per-base sudah kosong.**")
+        return
+
+    if ubot_arg:
+        ubot_num = int(ubot_arg)
+        ubot_idx = ubot_num - 1
+        keys_to_del = [k for k in BASE_MUTED_UBOTS if k[1] == ubot_idx]
+        if not keys_to_del:
+            await event.reply(f"ℹ️ **Userbot {ubot_num} tidak tercatat ke-mute di base mana pun.**")
+            return
+        for k in keys_to_del:
+            del BASE_MUTED_UBOTS[k]
+        await event.reply(f"✅ **Status mute Userbot {ubot_num} berhasil di-reset di {len(keys_to_del)} base.**")
+    else:
+        total = len(BASE_MUTED_UBOTS)
+        BASE_MUTED_UBOTS.clear()
+        await event.reply(f"✅ **Semua status mute per-base berhasil di-reset ({total} entri dihapus).**")
+
 # ==========================================
 # 5. EVENT HANDLERS KELOLA PRIVATE MESSAGE (PM)
 # ==========================================
