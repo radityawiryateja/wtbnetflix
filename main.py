@@ -15,9 +15,11 @@ from telethon.tl.types import (
     ReactionCustomEmoji,
     MessageMediaWebPage,  
 )
-from telethon.errors import (
-    AuthKeyDuplicatedError, AuthKeyUnregisteredError,
-    SessionRevokedError, UserDeactivatedError, UserDeactivatedBanError,
+from telethon.errors.rpcerrorlist import (
+    FloodWaitError,
+    ChatWriteForbiddenError,
+    UserBannedInChannelError,
+    SlowModeWaitError,
 )
 from telethon.tl.functions.messages import SendReactionRequest
 from telethon.tl.functions.account import UpdateProfileRequest
@@ -89,6 +91,10 @@ ADDON_MSG_MAP = {}
 CURRENT_UBOT_INDEX = 0
 MUTED_UBOTS = set()
 ALLOWED_COMSECT_GROUPS = set()
+
+# Menyimpan ubot yang ke-mute di base tertentu: {(base_chat_id, ubot_idx): expire_timestamp}
+BASE_MUTED_UBOTS = {}
+DEFAULT_MUTE_COOLDOWN = 6 * 3600  # 6 jam kalau Telegram tidak kasih durasi pasti
 
 # ==========================================
 # 2. FITUR CACHE ON/OFF AUTO KOMEN (SUPABASE)
@@ -362,6 +368,19 @@ async def _mark_deleted(event, ubot_num):
     original_text = msg.raw_text or ""
     updated_text = original_text + f"\n\n🗑 **STATUS: SUDAH DIHAPUS** (oleh Userbot {ubot_num})"
     await event.edit(updated_text, buttons=None)
+
+def is_ubot_muted_in_base(base_chat_id, ubot_idx):
+    key = (base_chat_id, ubot_idx)
+    expire_at = BASE_MUTED_UBOTS.get(key)
+    if not expire_at:
+        return False
+    if time.time() >= expire_at:
+        del BASE_MUTED_UBOTS[key]
+        return False
+    return True
+
+def mark_ubot_muted_in_base(base_chat_id, ubot_idx, duration=DEFAULT_MUTE_COOLDOWN):
+    BASE_MUTED_UBOTS[(base_chat_id, ubot_idx)] = time.time() + duration
 
 # ==========================================
 # 5. EVENT HANDLERS KELOLA PRIVATE MESSAGE (PM)
@@ -926,30 +945,24 @@ async def auto_comment_handler(event):
         comment_msg = None
         bot_pengirim = 0
 
-        start_idx = CURRENT_UBOT_INDEX
-        CURRENT_UBOT_INDEX = (CURRENT_UBOT_INDEX + 1) % len(ubots)
+        total_ubots = len(ubots)
+        start_idx = CURRENT_UBOT_INDEX % total_ubots
 
-        idx_to_try = start_idx
-        for i in range(len(ubots)):
-            idx_to_try = (start_idx + i) % len(ubots)
+        for i in range(total_ubots):
+            idx_to_try = (start_idx + i) % total_ubots
+
+            # Langsung skip kalau ubot ini tercatat ke-mute di base ini
+            if is_ubot_muted_in_base(event.chat_id, idx_to_try):
+                continue
+
             current_sender = ubots[idx_to_try]
 
             try:
-                # === GANTI TOTAL: dulu auto-detect via get_me(), sekarang
-                # manual via UBOT_USERNAME_CONFIG (dengan fallback auto-detect
-                # kalau config kosong). Ada 2 placeholder sekarang:
-                #   {username} -> tag utama
-                #   {bot}      -> tag kedua (misal buat "order")
-                # Prefix @ / @. otomatis ditentukan dari needs_sign (base
-                # with-sign vs no-sign), jadi gak perlu filter manual lagi
-                # tiap kali pakai wording.
                 formatted_username = await get_manual_tag(current_sender, idx_to_try, needs_sign, "username")
                 formatted_order = await get_manual_tag(current_sender, idx_to_try, needs_sign, "order")
                 formatted_botdecav = await get_manual_tag(current_sender, idx_to_try, needs_sign, "botdecav")
 
                 template_text = html.unparse(source_msg.message, source_msg.entities)
-                # .replace() aman walau placeholder-nya gak ada di template --
-                # gak akan raise error, cuma gak ngapa-ngapain.
                 modified_text = (
                     template_text
                     .replace("{username}", formatted_username)
@@ -959,7 +972,7 @@ async def auto_comment_handler(event):
                 emojis_found = extract_emojis(text)
                 if len(emojis_found) == 1:
                     modified_text = f"{modified_text} {emojis_found[0]}"
-    
+
                 if source_msg.media:
                     comment_msg = await current_sender.send_message(
                         event.chat_id,
@@ -978,11 +991,10 @@ async def auto_comment_handler(event):
                         link_preview=False
                     )
 
+                # Geser rotasi ke ubot SETELAH ubot yang sukses kirim
+                CURRENT_UBOT_INDEX = (idx_to_try + 1) % total_ubots
                 bot_pengirim = idx_to_try + 1
 
-                # ====================================================
-                # 🔥 TAMBAHAN FITUR ADD-ON REPLY KHUSUS BASE WITH SIGN
-                # ====================================================
                 if needs_sign and comment_msg:
                     async def send_addon_reply():
                         try:
@@ -993,10 +1005,7 @@ async def auto_comment_handler(event):
                                 reply_to=comment_msg.id,
                                 link_preview=False
                             )
-                            # Simpan ID pesan add-on yang terhubung dengan komen utama
                             ADDON_MSG_MAP[comment_msg.id] = addon_msg.id
-                            
-                            # Bersihkan memori agar RAM tidak penuh
                             if len(ADDON_MSG_MAP) > 5000:
                                 ADDON_MSG_MAP.clear()
                         except Exception as e:
@@ -1006,7 +1015,23 @@ async def auto_comment_handler(event):
                 break
 
             except FloodWaitError as e:
-                print(f"⏳ [FLOOD WAIT] Userbot {idx_to_try + 1} limit {e.seconds}s. Coba bot sebelahnya...")
+                print(f"⏳ [FLOOD WAIT] Userbot {idx_to_try + 1} limit {e.seconds}s. Simpan & skip sementara...")
+                mark_ubot_muted_in_base(event.chat_id, idx_to_try, duration=e.seconds)
+                continue
+
+            except SlowModeWaitError as e:
+                print(f"🐢 [SLOWMODE] Userbot {idx_to_try + 1} kena slowmode {e.seconds}s di base {event.chat_id}.")
+                mark_ubot_muted_in_base(event.chat_id, idx_to_try, duration=e.seconds)
+                continue
+
+            except (ChatWriteForbiddenError, UserBannedInChannelError) as e:
+                print(f"🔇 [MUTE/BANNED] Userbot {idx_to_try + 1} ke-mute di base {event.chat_id} ({type(e).__name__}). Skip 6 jam.")
+                mark_ubot_muted_in_base(event.chat_id, idx_to_try, duration=DEFAULT_MUTE_COOLDOWN)
+                asyncio.create_task(bot.send_message(
+                    LOG_GROUP_ID,
+                    f"🔇 **Userbot {idx_to_try + 1} ke-mute/ban** di base `{event.chat_id}`.\nOtomatis di-skip selama 6 jam.",
+                    reply_to=LOG_TOPIC_ID
+                ))
                 continue
 
             except Exception as send_err:
