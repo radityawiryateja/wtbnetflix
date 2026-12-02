@@ -217,6 +217,20 @@ BASE_CUSTOM_LINKS = {
         "canva": default_canva,
         "capcut": default_capcut,
     }
+    -1001611324665: {  
+        "teleprem": "https://t.me/c/3923455524/91",
+        "telepreem": "https://t.me/c/3923455524/91",
+        "teleeprem": "https://t.me/c/3923455524/91",
+        "telepremm": "https://t.me/c/3923455524/91",
+        "telepremmm": "https://t.me/c/3923455524/91",
+        "tgprem": "https://t.me/c/3923455524/91",
+        "telprem": "https://t.me/c/3923455524/91",
+        "tele prem": "https://t.me/c/3923455524/91",
+        "tg prem": "https://t.me/c/3923455524/91",
+        "tel3prem": "https://t.me/c/3923455524/91",
+        "prem tele": "https://t.me/c/3923455524/91",
+        "premtele": "https://t.me/c/3923455524/91",
+    }
 }
 
 ADDON_TEXT_WITH_SIGN = "Sini nder, fast process lagi on (bisa liat last seen @hughtons). Kalau ada kendala, fast fixing no cacicu."
