@@ -216,7 +216,7 @@ BASE_CUSTOM_LINKS = {
     -1001274048263: {  
         "canva": default_canva,
         "capcut": default_capcut,
-    }
+    },
     -1001611324665: {  
         "teleprem": "https://t.me/c/3923455524/91",
         "telepreem": "https://t.me/c/3923455524/91",
