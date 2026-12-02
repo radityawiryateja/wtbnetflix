@@ -103,8 +103,8 @@ async def is_auto_komen_active():
     now = time.time()
     if now - AUTO_KOMEN_CACHE["last_updated"] > CACHE_TTL:
         try:
-            response = await await asyncio.to_thread(
-                lambda: supabase.table("assistant").update({"is_active": new_status}).eq("id", 1).execute()
+            response = await asyncio.to_thread(
+                lambda: supabase.table("assistant").select("is_active").eq("id", 1).execute()
             )
             if response.data:
                 AUTO_KOMEN_CACHE["status"] = response.data[0]["is_active"]
@@ -751,9 +751,11 @@ async def delete_comment_callback(event):
 # COMMAND MANUAL ON/OFF VIA TELEGRAM
 @bot.on(events.NewMessage(chats=ADMIN_GROUP_ID, pattern=r'^/(on|off)$'))
 async def toggle_autokomen(event):
-    new_status = True if event.pattern_match.group(1).lower() == 'on' else False
+    new_status = event.pattern_match.group(1).lower() == 'on'
     try:
-        supabase.table("assistant").update({"is_active": new_status}).eq("id", 1).execute()
+        await asyncio.to_thread(
+            lambda: supabase.table("assistant").update({"is_active": new_status}).eq("id", 1).execute()
+        )
 
         AUTO_KOMEN_CACHE["status"] = new_status
         AUTO_KOMEN_CACHE["last_updated"] = time.time()
