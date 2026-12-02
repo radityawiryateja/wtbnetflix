@@ -8,7 +8,6 @@ from dotenv import load_dotenv
 from telethon import TelegramClient, events, Button
 from telethon.sessions import StringSession
 from telethon.extensions import html
-from telethon.errors.rpcerrorlist import FloodWaitError
 from telethon.tl.types import (
     UpdateMessageReactions,
     ReactionEmoji,
@@ -20,6 +19,13 @@ from telethon.errors.rpcerrorlist import (
     ChatWriteForbiddenError,
     UserBannedInChannelError,
     SlowModeWaitError,
+)
+from telethon.errors import (
+    AuthKeyDuplicatedError,
+    AuthKeyUnregisteredError,
+    SessionRevokedError,
+    UserDeactivatedError,
+    UserDeactivatedBanError,
 )
 from telethon.tl.functions.messages import SendReactionRequest
 from telethon.tl.functions.account import UpdateProfileRequest
