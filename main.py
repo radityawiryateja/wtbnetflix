@@ -15,6 +15,10 @@ from telethon.tl.types import (
     ReactionCustomEmoji,
     MessageMediaWebPage,  
 )
+from telethon.errors import (
+    AuthKeyDuplicatedError, AuthKeyUnregisteredError,
+    SessionRevokedError, UserDeactivatedError, UserDeactivatedBanError,
+)
 from telethon.tl.functions.messages import SendReactionRequest
 from telethon.tl.functions.account import UpdateProfileRequest
 from supabase import create_client, Client
@@ -42,12 +46,15 @@ try:
     supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
     SESSIONS = [
-        os.getenv("UBOT_SESSION_1"),
-        os.getenv("UBOT_SESSION_2"),
-        os.getenv("UBOT_SESSION_3"),
-        os.getenv("UBOT_SESSION_4"),
-        os.getenv("UBOT_SESSION_5")
+    os.getenv("UBOT_SESSION_1"),
+    os.getenv("UBOT_SESSION_2"),
+    os.getenv("UBOT_SESSION_3"),
+    os.getenv("UBOT_SESSION_4"),
+    os.getenv("UBOT_SESSION_5"),
+    os.getenv("UBOT_SESSION_6"),
+    os.getenv("UBOT_SESSION_7"),
     ]
+    SESSIONS = [os.getenv(f"UBOT_SESSION_{i}") for i in range(1, 8)]
     SESSIONS = [s for s in SESSIONS if s]
 
 except Exception as e:
@@ -58,7 +65,12 @@ if not SESSIONS:
     print("[❌ FATAL ERROR] Tidak ada String Session yang ditemukan di .env!")
     exit(1)
 
-CLIENT_PARAMS = {"use_ipv6": False, "timeout": 30, "connection_retries": 10}
+CLIENT_PARAMS = {"use_ipv6": False, "timeout": 30, "connection_retries": -1, "retry_delay": 3}
+
+FATAL_SESSION_ERRORS = (
+    AuthKeyDuplicatedError, AuthKeyUnregisteredError,
+    SessionRevokedError, UserDeactivatedError, UserDeactivatedBanError,
+)
 
 # Client: List Semua Userbot
 ubots = [TelegramClient(StringSession(s), API_ID, API_HASH, **CLIENT_PARAMS) for s in SESSIONS]
@@ -87,16 +99,19 @@ AUTO_KOMEN_CACHE = {
 }
 CACHE_TTL = 60  # Cache bertahan 60 detik agar tidak spam request ke Supabase
 
-def is_auto_komen_active():
+async def is_auto_komen_active():
     now = time.time()
     if now - AUTO_KOMEN_CACHE["last_updated"] > CACHE_TTL:
         try:
-            response = supabase.table("assistant").select("is_active").eq("id", 1).execute()
+            response = await await asyncio.to_thread(
+                lambda: supabase.table("assistant").update({"is_active": new_status}).eq("id", 1).execute()
+            )
             if response.data:
                 AUTO_KOMEN_CACHE["status"] = response.data[0]["is_active"]
             AUTO_KOMEN_CACHE["last_updated"] = now
         except Exception as e:
             print(f"[Supabase Error] Gagal fetch data: {e}")
+            AUTO_KOMEN_CACHE["last_updated"] = now  # biar nggak retry tiap pesan
     return AUTO_KOMEN_CACHE["status"]
 
 # ==========================================
@@ -116,19 +131,19 @@ NEGATIVE_PREFIXES = [
     "bukan", "bkn", "bukn", "bukann", "no", "not", "nokos id", "t.u nokwa", "no wd", "report", "jasa edit", "ekspor", "export", "edit canva", "edit capcut", "gajadi",
     "jangan", "jgn", "jngn", "jgnn", "jangn", "jngan", "skip", "nfs", "idc", "hd wink", "uhd wink", "uhd ai wink", "jasdit", "nokos rp", "noktel rp", "ip 18",
     "ga usah", "gak usah", "ngga usah", "nggak usah", "engga usah", "g usah", "paspres", "pasang preset", "preset", "simpan", "canva head", "jasa capcut", "gamau",
-    "ga perlu", "gak perlu", "ngga perlu", "wtbs", "wtb service", "wtb services", "ajarin", "tutor", "tutor", "save", "simpen", "jangan custom", "gamau custom",
-    "udah ada", "sudah ada", "udh ada", "uda ada", "gram", "ton", "jasa hd", "uhd ai", "uhd", "tu noktel", "bekas", "tut", "tutorial", "jasa cari", "hapus", "samain", "skintone", "cariin", "t.u", "tu", "tuker",
+    "ga perlu", "gak perlu", "ngga perlu", "wtbs", "wtb service", "wtb services", "ajarin", "tutor", "save", "simpen", "jangan custom", "gamau custom",
+    "udah ada", "sudah ada", "udh ada", "uda ada", "gram", "ton", "jasa hd", "uhd ai", "uhd", "tu noktel", "bekas", "tut", "tutorial", "jasa cari", "hapus", "samain", "skintone", "cariin", "t.u", "tuker",
     "udah punya", "sudah punya", "udh punya", "uda punya", "punya sendiri", "jasa wink", "tu", "tu btn", "first hand", "fh", "firsthand", "jasa chatgpt", "prank",
     "udah langganan", "sudah langganan", "udh berlangganan", "ready only", "as b", "noktel id", "ress", "reseller", "tamdal", "manips avrep", "jasa gpt", "gmail",
     "daripada", "lebih milih", "alternatif", "alternative", "opsi lain", "pilihan lain", "nokos limper", "noktel limper", "cv stars", "convert stars", "jasa canva",
     "jasa yt", "jasa pay", "jaspay", "canva admin", "penipu", "pilihin foto", "class", "maker", "limbus/limper", "limbus", "edit vidio", "nf", "usn", "username",
     "tapi boong", "tapi bohong", "eits", "ga mau", "ga jadi", "gak mau", "gak jadi", "gk mau", "gk jadi", "kreator", "t.u nokprem", "t.u prem", "tu nokprem",
-    "tu prem", "t.u ch", "t.u channel", "tu ch", "tu channel", "hd in", "g jd", "gjd", "ga jd", "gk jd", "gk jdi", "ga jdi", "prankk", "prankk", "prankkk",
+    "tu prem", "t.u ch", "t.u channel", "tu ch", "tu channel", "hd in", "g jd", "gjd", "ga jd", "gk jd", "gk jdi", "ga jdi", "prankk", "prankkk",
     "boong", "bohong", "pi boong", "kerjain", "ngerjain", "tugas", "jj", "jedag jedug", "jedag-jedug", "subs", "subscriber", "jasa tuker", "tuker uang",
-    "jasa uang", "tuker nokos", "email", "gmail", "sewa", "tarot", "eh", "ah", "bikinin", "bot", "mau?", "mau ?", "ngajarin", "ba", "seller wtb", "jasa like",
+    "jasa uang", "tuker nokos", "email", "sewa", "tarot", "eh", "ah", "bikinin", "bot", "mau?", "mau ?", "ngajarin", "ba", "seller wtb", "jasa like",
     "jasa", "ss", "nokwa", "nokos wa", "wa", "whatsapp", "capcut 1d", "berlevel", "level 1", "ns", "crack", "empass", "dump", "netpriv", "privat", "private",
-    "base", "divisi", "war", "top", "coding", "web", "unsur", "b.o", "based on", "bo", "voucher", "rave", "hearo", "inc", "bud", "rp", "ubot", "nipu", "penipu",
-    "joki", "tugas", "download", "eksport"
+    "base", "divisi", "war", "top", "coding", "web", "unsur", "b.o", "based on", "bo", "voucher", "rave", "hearo", "inc", "bud", "rp", "ubot", "nipu",
+    "joki", "download", "eksport"
 ]
 
 default_netflix = "https://t.me/c/3923455524/78"
@@ -156,7 +171,6 @@ KEYWORD_RULES = {
     "tg prem": default_teleprem,
     "tel3prem": default_teleprem,
     "prem tele": default_teleprem,
-    "premtele": default_teleprem,
     "premtele": default_teleprem,
 }
 
@@ -228,6 +242,8 @@ UBOT_USERNAME_CONFIG = [
     {"username": "hughtons", "order": "nettflixapp", "botdecav": "decavstore"},  # Userbot 3
     {"username": "hughtons", "order": "nettflixapp", "botdecav": "decavstore"},  # Userbot 4
     {"username": "hughtons", "order": "nettflixapp", "botdecav": "decavstore"},  # Userbot 5
+    {"username": "hughtons", "order": "nettflixapp", "botdecav": "decavstore"},  # Userbot 6
+    {"username": "hughtons", "order": "nettflixapp", "botdecav": "decavstore"},  # Userbot 7
 ]
 
 def format_tag(raw_username, needs_sign):
@@ -333,35 +349,17 @@ async def _mark_deleted(event, ubot_num):
     updated_text = original_text + f"\n\n🗑 **STATUS: SUDAH DIHAPUS** (oleh Userbot {ubot_num})"
     await event.edit(updated_text, buttons=None)
 
-async def _auto_react_or_append(client, chat_id, msg_id, emoji, base_text=None, parse_mode='html'):
-
-    try:
-        await asyncio.sleep(random.uniform(0.5, 0.7))
-        await client(SendReactionRequest(
-            peer=chat_id,
-            msg_id=msg_id,
-            reaction=[ReactionEmoji(emoticon=emoji)]
-        ))
-    except Exception as e:
-        print(f"[-] Emoji '{emoji}' gak bisa dipakai react di chat ini, coba fallback teks. ({e})")
-        if base_text is None:
-            return
-        try:
-            await client.edit_message(
-                chat_id,
-                msg_id,
-                f"{base_text} {emoji}",
-                parse_mode=parse_mode
-            )
-        except Exception as edit_err:
-            # Kalau editnya juga gagal (misal komentar udah dihapus admin
-            # duluan), ya sudah diabaikan aja, gak ada cara lain.
-            print(f"[-] Gagal juga nambahin emoji '{emoji}' sebagai teks: {edit_err}")
-
 # ==========================================
 # 5. EVENT HANDLERS KELOLA PRIVATE MESSAGE (PM)
 # ==========================================
 def setup_handlers(u_client, u_idx):
+    me_cache = {}
+
+    async def get_me_cached():
+        if "me" not in me_cache:
+            me_cache["me"] = await u_client.get_me()
+        return me_cache["me"]
+        
     @u_client.on(events.NewMessage(func=lambda e: e.is_private and not e.out))
     async def pm_handler(event):
         if bot_me and event.sender_id == bot_me.id:
@@ -488,7 +486,7 @@ def setup_handlers(u_client, u_idx):
             return
 
         try:
-            me = await u_client.get_me()
+            me = await get_me_cached()
             reply_to_msg = await event.get_reply_message()
             
             # Cek apakah pesan tersebut sedang me-reply pesan milik ubot ini
@@ -788,7 +786,7 @@ async def toggle_mute_ubot(event):
 @listener.on(events.NewMessage(chats=ALL_TARGET_BASES, incoming=True))
 async def auto_comment_handler(event):
     # CEK CACHE DATABASE DULU SEBELUM JALAN
-    if not is_auto_komen_active():
+    if not await is_auto_komen_active():
         return
 
     global CURRENT_UBOT_INDEX
@@ -942,7 +940,10 @@ async def auto_comment_handler(event):
                     .replace("{bot}", formatted_order)
                     .replace("{botdecav}", formatted_botdecav)
                 )
-
+                emojis_found = extract_emojis(text)
+                if len(emojis_found) == 1:
+                    modified_text = f"{modified_text} {emojis_found[0]}"
+    
                 if source_msg.media:
                     comment_msg = await current_sender.send_message(
                         event.chat_id,
@@ -986,18 +987,6 @@ async def auto_comment_handler(event):
                             print(f"[!] Gagal kirim add-on reply: {e}")
                     
                     asyncio.create_task(send_addon_reply())
-                # ====================================================
-
-                emojis_found = extract_emojis(text)
-                if len(emojis_found) == 1:
-                    asyncio.create_task(_auto_react_or_append(
-                        current_sender,
-                        comment_msg.chat_id,
-                        comment_msg.id,
-                        emojis_found[0],
-                        base_text=modified_text, 
-                        parse_mode='html'
-                    ))
                 break
 
             except FloodWaitError as e:
@@ -1064,44 +1053,58 @@ async def auto_comment_handler(event):
 # ==========================================
 # 8. RUNNER
 # ==========================================
+async def run_client_forever(client, name):
+    while True:
+        try:
+            if not client.is_connected():
+                await client.connect()
+            if not await client.is_user_authorized():
+                print(f"❌ {name}: session tidak valid / belum login. Dihentikan.")
+                return
+            await client.run_until_disconnected()
+            print(f"⚠️ {name} terputus, reconnect 5 detik lagi...")
+        except FATAL_SESSION_ERRORS as e:
+            print(f"💀 {name} session mati permanen: {type(e).__name__}. Ganti session-nya!")
+            try:
+                await bot.send_message(LOG_GROUP_ID, f"💀 **{name} MATI PERMANEN:** `{type(e).__name__}`\nGanti string session-nya.", reply_to=LOG_TOPIC_ID)
+            except Exception:
+                pass
+            return
+        except Exception as e:
+            print(f"⚠️ {name} error: {type(e).__name__}: {e}. Retry 5 detik...")
+        await asyncio.sleep(5)
+
+
 async def main():
     global bot_me
     print(f"⏳ Menghidupkan {len(ubots)} Userbot & Bot Notifikasi...\n")
+
+    await bot.start(bot_token=BOT_TOKEN)
+    bot_me = await bot.get_me()
+    print("✅ Bot Notifikasi aktif.")
+
     try:
-        await bot.start(bot_token=BOT_TOKEN)
-        bot_me = await bot.get_me()
-        print("✅ Bot Notifikasi aktif.")
-
-        # ==========================================
-        # 🔥 TAMBAHKAN INI AGAR BOT MENGENALI GRUP 🔥
-        # ==========================================
-        try:
-            await bot.get_entity(ADMIN_GROUP_ID)
-            if LOG_GROUP_ID != ADMIN_GROUP_ID:
-                await bot.get_entity(LOG_GROUP_ID)
-            print("✅ Entitas Grup Admin/Log berhasil dikenali bot.")
-        except Exception as e:
-            print(f"⚠️ PERINGATAN: Bot belum mengenali Grup Admin/Log: {e}")
-            print("Pastikan bot sudah di-invite ke grup dan diberi akses admin.")
-        # ==========================================
-
-        for idx, u in enumerate(ubots, start=1):
-            await u.start()
-            print(f"✅ Userbot {idx} aktif.")
-
-        print("\n🚀 SISTEM FULL AKTIF DENGAN SEMUA FITUR GABUNGAN!")
-        print("1. Thread Routing Grup & Supabase Toggle ON")
-        print("2. Deteksi otomatis mode As S / As Seller")
-        print("3. Tag {username} & {bot} MANUAL via UBOT_USERNAME_CONFIG (fallback auto-detect kalau kosong)")
-        print("4. Pesan link (URL) di PM & admin-reply sekarang diteruskan sebagai teks, bukan media -> gak gagal lagi")
-        print("5. Auto-React 1-emoji Ubot ON (background, non-blocking, invalid reaction diabaikan)")
-        print("6. Delete komentar sekarang diverifikasi (pts_count) & wording notif dipertahankan\n")
-
-        tasks = [u.run_until_disconnected() for u in ubots] + [bot.run_until_disconnected()]
-        await asyncio.gather(*tasks)
-
+        await bot.get_entity(ADMIN_GROUP_ID)
+        if LOG_GROUP_ID != ADMIN_GROUP_ID:
+            await bot.get_entity(LOG_GROUP_ID)
+        print("✅ Entitas Grup Admin/Log berhasil dikenali bot.")
     except Exception as e:
-        print(f"[❌ FATAL] Gagal nyala: {e}")
+        print(f"⚠️ Bot belum mengenali Grup Admin/Log: {e}")
+
+    # connect() + cek authorized, BUKAN start(): start() bisa nyangkut minta input nomor HP
+    for idx, u in enumerate(ubots, start=1):
+        try:
+            await u.connect()
+            if await u.is_user_authorized():
+                print(f"✅ Userbot {idx} aktif.")
+            else:
+                print(f"❌ Userbot {idx} session tidak valid!")
+        except Exception as e:
+            print(f"❌ Userbot {idx} gagal connect: {e}")
+
+    tasks = [run_client_forever(u, f"Userbot {i}") for i, u in enumerate(ubots, start=1)]
+    tasks.append(run_client_forever(bot, "Bot Notifikasi"))
+    await asyncio.gather(*tasks)
 
 if __name__ == '__main__':
     try:
