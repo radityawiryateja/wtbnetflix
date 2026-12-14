@@ -228,6 +228,18 @@ BASE_CUSTOM_LINKS = {
     -1001274048263: {  
         "canva": default_canva,
         "capcut": default_capcut,
+        "teleprem": "https://t.me/c/3923455524/91",
+        "telepreem": "https://t.me/c/3923455524/91",
+        "teleeprem": "https://t.me/c/3923455524/91",
+        "telepremm": "https://t.me/c/3923455524/91",
+        "telepremmm": "https://t.me/c/3923455524/91",
+        "tgprem": "https://t.me/c/3923455524/91",
+        "telprem": "https://t.me/c/3923455524/91",
+        "tele prem": "https://t.me/c/3923455524/91",
+        "tg prem": "https://t.me/c/3923455524/91",
+        "tel3prem": "https://t.me/c/3923455524/91",
+        "prem tele": "https://t.me/c/3923455524/91",
+        "premtele": "https://t.me/c/3923455524/91",
     },
     -1001611324665: {  
         "teleprem": "https://t.me/c/3923455524/91",
