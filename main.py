@@ -1,4 +1,5 @@
 import asyncio
+import sys
 import os
 import re
 import random
@@ -129,9 +130,6 @@ async def is_auto_komen_active():
 # ==========================================
 # 3. KONFIGURASI FILTER & KEYWORD
 # ==========================================
-TARGET_BASES_WITH_SIGN = [-1001525948158, -1001611324665]
-TARGET_BASES_NO_SIGN = [-1001274048263, -1004418766510]
-ALL_TARGET_BASES = TARGET_BASES_WITH_SIGN + TARGET_BASES_NO_SIGN
 
 MAX_LENGTH = 200
 ADMIN_SIGNS = ["basewib", "wtb"]
@@ -157,107 +155,6 @@ NEGATIVE_PREFIXES = [
     "base", "divisi", "war", "top", "coding", "web", "unsur", "b.o", "based on", "bo", "voucher", "rave", "hearo", "inc", "bud", "rp", "ubot", "nipu",
     "joki", "download", "eksport"
 ]
-
-default_netflix = "https://t.me/c/3923455524/78"
-default_canva = "https://t.me/c/3923455524/84"
-default_capcut = "https://t.me/c/3923455524/85"
-default_teleprem = "https://t.me/c/3923455524/82"
-default_disney = "https://t.me/c/3923455524/89"
-
-# ── RULES STANDAR (PEMBELI) ──
-KEYWORD_RULES = {
-    "netflix": default_netflix,
-    "netfl1x": default_netflix,
-    "netf1ix": default_netflix,
-    "n3tflix": default_netflix,
-    "netf": default_netflix,
-    "disney": default_disney,
-    "teleprem": default_teleprem,
-    "telepreem": default_teleprem,
-    "teleeprem": default_teleprem,
-    "telepremm": default_teleprem,
-    "telepremmm": default_teleprem,
-    "tgprem": default_teleprem,
-    "telprem": default_teleprem,
-    "tele prem": default_teleprem,
-    "tg prem": default_teleprem,
-    "tel3prem": default_teleprem,
-    "prem tele": default_teleprem,
-    "premtele": default_teleprem,
-}
-
-
-# ── RULES KHUSUS SELLER (AS SELLER / AS S) ──
-SELLER_KEYWORD_RULES = {
-    "netflix": default_netflix,
-    "netfl1x": default_netflix,
-    "netf1ix": default_netflix,
-    "n3tflix": default_netflix,
-    "netf": default_netflix,
-    "disney": default_disney,
-    "teleprem": default_teleprem,
-    "telepreem": default_teleprem,
-    "teleeprem": default_teleprem,
-    "telepremm": default_teleprem,
-    "telepremmm": default_teleprem,
-    "tgprem": default_teleprem,
-    "telprem": default_teleprem,
-    "tele prem": default_teleprem,
-    "tg prem": default_teleprem,
-    "tel3prem": default_teleprem,
-    "prem tele": default_teleprem,
-    "premtele": default_teleprem,
-}
-
-
-BASE_CUSTOM_LINKS = {
-    -1001525948158: {  
-        "teleprem": "https://t.me/c/3923455524/83",
-        "telepreem": "https://t.me/c/3923455524/83",
-        "teleeprem": "https://t.me/c/3923455524/83",
-        "telepremm": "https://t.me/c/3923455524/83",
-        "telepremmm": "https://t.me/c/3923455524/83",
-        "tgprem": "https://t.me/c/3923455524/83",
-        "telprem": "https://t.me/c/3923455524/83",
-        "tele prem": "https://t.me/c/3923455524/83",
-        "tg prem": "https://t.me/c/3923455524/83",
-        "tel3prem": "https://t.me/c/3923455524/83",
-        "prem tele": "https://t.me/c/3923455524/83",
-        "premtele": "https://t.me/c/3923455524/83",
-    },
-    -1001274048263: {  
-        "canva": default_canva,
-        "capcut": default_capcut,
-        "teleprem": "https://t.me/c/3923455524/91",
-        "telepreem": "https://t.me/c/3923455524/91",
-        "teleeprem": "https://t.me/c/3923455524/91",
-        "telepremm": "https://t.me/c/3923455524/91",
-        "telepremmm": "https://t.me/c/3923455524/91",
-        "tgprem": "https://t.me/c/3923455524/91",
-        "telprem": "https://t.me/c/3923455524/91",
-        "tele prem": "https://t.me/c/3923455524/91",
-        "tg prem": "https://t.me/c/3923455524/91",
-        "tel3prem": "https://t.me/c/3923455524/91",
-        "prem tele": "https://t.me/c/3923455524/91",
-        "premtele": "https://t.me/c/3923455524/91",
-    },
-    -1001611324665: {  
-        "teleprem": "https://t.me/c/3923455524/91",
-        "telepreem": "https://t.me/c/3923455524/91",
-        "teleeprem": "https://t.me/c/3923455524/91",
-        "telepremm": "https://t.me/c/3923455524/91",
-        "telepremmm": "https://t.me/c/3923455524/91",
-        "tgprem": "https://t.me/c/3923455524/91",
-        "telprem": "https://t.me/c/3923455524/91",
-        "tele prem": "https://t.me/c/3923455524/91",
-        "tg prem": "https://t.me/c/3923455524/91",
-        "tel3prem": "https://t.me/c/3923455524/91",
-        "prem tele": "https://t.me/c/3923455524/91",
-        "premtele": "https://t.me/c/3923455524/91",
-    }
-}
-
-ADDON_TEXT_WITH_SIGN = "Sini nder, fast process lagi on (bisa liat last seen @hughtons). Kalau ada kendala, fast fixing no cacicu."
 
 # ==========================================
 # 3a. KONFIGURASI USERNAME MANUAL PER USERBOT (BARU)
@@ -290,19 +187,6 @@ def format_tag(raw_username, needs_sign):
         return ""
     raw_username = raw_username.lstrip('@').lstrip('.')
     return f"@{raw_username}" if needs_sign else f"@.{raw_username}"
-
-# ==========================================
-# 3b. PRECOMPILED REGEX (biar nggak compile ulang tiap pesan masuk)
-# ==========================================
-def _build_pattern(word):
-    return re.compile(
-        r'(?<!\w)' + re.escape(word).replace(r'\ ', r'\W+(?:\w+\W+){0,3}') + r'(?!\w)',
-        re.IGNORECASE
-    )
-
-COMPILED_KEYWORD_RULES = {kw: (_build_pattern(kw), link) for kw, link in KEYWORD_RULES.items()}
-COMPILED_SELLER_KEYWORD_RULES = {kw: (_build_pattern(kw), link) for kw, link in SELLER_KEYWORD_RULES.items()}
-COMPILED_NEGATIVE_PREFIXES = [(neg, _build_pattern(neg)) for neg in NEGATIVE_PREFIXES]
 
 # ==========================================
 # 4. HELPER FUNCTIONS
@@ -675,7 +559,7 @@ for i, ubot in enumerate(ubots):
 # ==========================================
 @bot.on(events.NewMessage(chats=ADMIN_GROUP_ID))
 async def admin_reply_pm(event):
-    if not event.is_reply: return
+    if not event.is_reply or (event.raw_text or '').startswith('/'): return
 
     reply_to = await event.get_reply_message()
     if not reply_to: return
@@ -810,7 +694,7 @@ async def log_notif_reply_handler(event):
             pass
         return
 
-@listener.on(events.NewMessage(pattern=r'^/grupid$'))
+@listener.on(events.NewMessage(pattern=r'^/grupid$', from_users=[5760818847, 6085456747]))
 async def check_group_id(event):
     await event.reply(f"📌 **ID Chat/Grup ini:** `{event.chat_id}`\n🔖 **ID Topic/Thread (jika ada):** `{event.message.reply_to_msg_id}`")
 
@@ -893,281 +777,8 @@ async def toggle_mute_ubot(event):
         MUTED_UBOTS.discard(ubot_idx)
         await event.reply(f"🔊 **Userbot {ubot_num} di-UNMUTE.**\n(Notifikasi PM & Reply Grup kembali normal)")                   
 
-# ==========================================
-# 7. AUTO-COMMENT MENFESS (ADIL BERGANTIAN)
-# ==========================================
-@listener.on(events.NewMessage(chats=ALL_TARGET_BASES, incoming=True))
-async def auto_comment_handler(event):
-    # CEK CACHE DATABASE DULU SEBELUM JALAN
-    if not await is_auto_komen_active():
-        return
-
-    global CURRENT_UBOT_INDEX
-
-    text = event.message.message or ""
-
-    if not text: return
-    if len(text) > MAX_LENGTH: return
-
-    if re.search(r'@[a-zA-Z0-9_]+', text):
-        return
-
-    chat = await event.get_chat()
-    chat_username = f"@{chat.username.lower()}" if getattr(chat, 'username', None) else None
-
-    if chat_username:
-        post_link = f"https://t.me/{chat.username}/{event.message.id}"
-    else:
-        clean_chat_id = str(event.chat_id).replace("-100", "")
-        post_link = f"https://t.me/c/{clean_chat_id}/{event.message.id}"
-
-    needs_sign = (event.chat_id in TARGET_BASES_WITH_SIGN) or (chat_username in TARGET_BASES_WITH_SIGN)
-
-    if needs_sign:
-        author_sign = event.message.post_author or ""
-        if not any(sign in author_sign.lower() for sign in ADMIN_SIGNS):
-            return
-    else:
-        if any(ads in text.lower() for ads in ANTI_ADS_WORDS): return
-
-    is_seller = re.search(r'\b(as s|as seller|seller only)\b', text, re.IGNORECASE)
-    active_rules = COMPILED_SELLER_KEYWORD_RULES if is_seller else COMPILED_KEYWORD_RULES
-
-    found_keywords = []
-
-    for kw, (pattern, link) in active_rules.items():
-        if pattern.search(text):
-            found_keywords.append(kw)
-            # HAPUS 'break' di sini agar bot mengecek semua keyword yang ada di pesan
-
-    if not found_keywords:
-        return
-
-    # 🔥 LOGIKA BARU: Hindari jebakan (2 keyword atau lebih) 🔥
-    if len(found_keywords) > 1:
-        msg_notif = (
-            f"⚠️ **SKIP MENFESS (JEBAKAN MULTIPLE KEYWORD)!**\n\n"
-            f"📍 **Base:** `{event.chat_id}`\n"
-            f"🔗 **Link Post:** {post_link}\n"
-            f"🎯 **Terdeteksi {len(found_keywords)} Keyword:** `{', '.join(found_keywords)}`\n"
-            f"🚫 **Alasan:** Menghindari menfess labil/jebakan (terdapat lebih dari 1 produk).\n\n"
-            f"📄 **Isi Pesan:**\n__{text}__"
-        )
-        async def _send_jebakan_log():
-            m = await bot.send_message(
-                LOG_GROUP_ID,
-                msg_notif,
-                link_preview=False,
-                reply_to=LOG_TOPIC_ID
-            )
-            # Opsional: Simpan ke SKIP_LOG_MAP agar admin bisa balas manual jika ternyata bukan jebakan
-            SKIP_LOG_MAP[m.id] = {
-                "base_chat_id": event.chat_id,
-                "post_msg_id": event.message.id,
-            }
-            if len(SKIP_LOG_MAP) > 5000:
-                SKIP_LOG_MAP.clear()
-
-        asyncio.create_task(_send_jebakan_log())
-        return  # Batalkan proses komen
-
-    for neg, pattern_neg in COMPILED_NEGATIVE_PREFIXES:
-        if pattern_neg.search(text):
-            msg_notif = (
-                f"⚠️ **SKIP MENFESS (MODE KETAT)!**\n\n"
-                f"📍 **Base:** `{event.chat_id}`\n"
-                f"🔗 **Link Post:** {post_link}\n"
-                f"🎯 **Keyword:** `{', '.join(found_keywords)}`\n"
-                f"🚫 **Trigger:** Terdeteksi kata `{neg}`\n\n"
-                f"📄 **Isi Pesan:**\n__{text}__"
-            )
-            async def _send_skip_log():
-                m = await bot.send_message(
-                    LOG_GROUP_ID,
-                    msg_notif,
-                    link_preview=False,
-                    reply_to=LOG_TOPIC_ID
-                )
-                # Simpan post aslinya. Kalau admin reply notif ini, kirim
-                # komen manual ke post ini pakai UBOT BEBAS (fallback rotasi).
-                SKIP_LOG_MAP[m.id] = {
-                    "base_chat_id": event.chat_id,
-                    "post_msg_id": event.message.id,
-                }
-                if len(SKIP_LOG_MAP) > 5000:
-                    SKIP_LOG_MAP.clear()
-
-            asyncio.create_task(_send_skip_log())
-            return
-
-    matched_kw = found_keywords[0]
-    matched_link = active_rules[matched_kw][1]
-
-    # 🔥 Cek apakah base ini punya link wording khusus 🔥
-    base_overrides = BASE_CUSTOM_LINKS.get(event.chat_id, {})
-    if matched_kw in base_overrides:
-        matched_link = base_overrides[matched_kw]
-    elif "_default" in base_overrides:
-        matched_link = base_overrides["_default"]
-
-    try:
-        # Delay diperkecil (dulu 1.5-3s) dan dijalankan PARALEL bareng fetch
-        # template, biar komentar terkirim lebih cepat / lebih responsif.
-        source_msg, _ = await asyncio.gather(
-            get_template_message(matched_link),
-            asyncio.sleep(random.uniform(0.5, 0.7))
-        )
-        if not source_msg:
-            return
-
-        comment_msg = None
-        bot_pengirim = 0
-
-        total_ubots = len(ubots)
-        start_idx = CURRENT_UBOT_INDEX % total_ubots
-
-        for i in range(total_ubots):
-            idx_to_try = (start_idx + i) % total_ubots
-
-            # Langsung skip kalau ubot ini tercatat ke-mute di base ini
-            if is_ubot_muted_in_base(event.chat_id, idx_to_try):
-                continue
-
-            current_sender = ubots[idx_to_try]
-
-            try:
-                formatted_username = await get_manual_tag(current_sender, idx_to_try, needs_sign, "username")
-                formatted_order = await get_manual_tag(current_sender, idx_to_try, needs_sign, "order")
-                formatted_botdecav = await get_manual_tag(current_sender, idx_to_try, needs_sign, "botdecav")
-
-                template_text = html.unparse(source_msg.message, source_msg.entities)
-                modified_text = (
-                    template_text
-                    .replace("{username}", formatted_username)
-                    .replace("{bot}", formatted_order)
-                    .replace("{botdecav}", formatted_botdecav)
-                )
-                emojis_found = extract_emojis(text)
-                if len(emojis_found) == 1:
-                    modified_text = f"{modified_text} {emojis_found[0]}"
-
-                if source_msg.media:
-                    comment_msg = await current_sender.send_message(
-                        event.chat_id,
-                        modified_text,
-                        file=source_msg.media,
-                        comment_to=event.message.id,
-                        parse_mode='html',
-                        link_preview=False
-                    )
-                else:
-                    comment_msg = await current_sender.send_message(
-                        event.chat_id,
-                        modified_text,
-                        comment_to=event.message.id,
-                        parse_mode='html',
-                        link_preview=False
-                    )
-
-                # Geser rotasi ke ubot SETELAH ubot yang sukses kirim
-                CURRENT_UBOT_INDEX = (idx_to_try + 1) % total_ubots
-                bot_pengirim = idx_to_try + 1
-
-                if needs_sign and comment_msg:
-                    async def send_addon_reply():
-                        try:
-                            await asyncio.sleep(1.5)
-                            addon_msg = await current_sender.send_message(
-                                comment_msg.chat_id,
-                                ADDON_TEXT_WITH_SIGN,
-                                reply_to=comment_msg.id,
-                                link_preview=False
-                            )
-                            ADDON_MSG_MAP[comment_msg.id] = addon_msg.id
-                            if len(ADDON_MSG_MAP) > 5000:
-                                ADDON_MSG_MAP.clear()
-                        except Exception as e:
-                            print(f"[!] Gagal kirim add-on reply: {e}")
-                    
-                    asyncio.create_task(send_addon_reply())
-                break
-
-            except FloodWaitError as e:
-                print(f"⏳ [FLOOD WAIT] Userbot {idx_to_try + 1} limit {e.seconds}s. Simpan & skip sementara...")
-                mark_ubot_muted_in_base(event.chat_id, idx_to_try, duration=e.seconds)
-                continue
-
-            except SlowModeWaitError as e:
-                print(f"🐢 [SLOWMODE] Userbot {idx_to_try + 1} kena slowmode {e.seconds}s di base {event.chat_id}.")
-                mark_ubot_muted_in_base(event.chat_id, idx_to_try, duration=e.seconds)
-                continue
-
-            except (ChatWriteForbiddenError, UserBannedInChannelError) as e:
-                print(f"🔇 [MUTE/BANNED] Userbot {idx_to_try + 1} ke-mute di base {event.chat_id} ({type(e).__name__}). Skip 6 jam.")
-                mark_ubot_muted_in_base(event.chat_id, idx_to_try, duration=DEFAULT_MUTE_COOLDOWN)
-                asyncio.create_task(bot.send_message(
-                    LOG_GROUP_ID,
-                    f"🔇 **Userbot {idx_to_try + 1} ke-mute/ban** di base `{event.chat_id}`.\nOtomatis di-skip selama 6 jam.",
-                    reply_to=LOG_TOPIC_ID
-                ))
-                continue
-
-            except Exception as send_err:
-                print(f"[❌ ERROR PENGIRIMAN] Userbot {idx_to_try + 1} gagal: {send_err}")
-                continue
-
-        if not comment_msg:
-            asyncio.create_task(bot.send_message(
-                LOG_GROUP_ID,
-                "❌ **SEMUA USERBOT LIMIT / GAGAL!** Komen dibatalkan.",
-                reply_to=LOG_TOPIC_ID
-            ))
-            return
-
-        # 🔥 TAMBAHKAN BARIS INI 🔥
-        # Otomatis mendaftarkan ID grup comsect (tempat komen mendarat)
-        ALLOWED_COMSECT_GROUPS.add(comment_msg.chat_id)
-
-        # Link komentar (bukan link post) — biar admin bisa langsung cek
-        if chat_username:
-            comment_link = f"https://t.me/{chat.username}/{event.message.id}?comment={comment_msg.id}"
-        else:
-            comment_link = f"https://t.me/c/{clean_chat_id}/{event.message.id}?comment={comment_msg.id}"
-
-        btn_data = f"del_{idx_to_try}_{comment_msg.chat_id}_{comment_msg.id}".encode('utf-8')
-
-        success_msg = (
-            f"✅ **BERHASIL KOMEN!**\n"
-            f"🤖 **Pengirim:** `Userbot {bot_pengirim}` (Rotasi)\n\n"
-            f"📍 **Base:** `{event.chat_id}`\n"
-            f"🔗 **Link Komentar:** {comment_link}\n"
-            f"🔑 **Produk:** `{matched_kw}`\n\n"
-            f"📄 **Pesan Asli:**\n__{text}__"
-        )
-
-        async def _send_success_log():
-            m = await bot.send_message(
-                LOG_GROUP_ID,
-                success_msg,
-                buttons=[Button.inline("🗑 Hapus Komen", data=btn_data)],
-                link_preview=False,
-                reply_to=LOG_TOPIC_ID
-            )
-            # Simpan siapa (ubot mana) & kemana (chat diskusi + msg id komentar)
-            # supaya kalau admin reply notif ini, balasannya pasti nyambung
-            # ke thread komen yg BENAR pakai akun ubot yg SAMA.
-            COMMENT_LOG_MAP[m.id] = {
-                "ubot_idx": idx_to_try,
-                "target_chat_id": comment_msg.chat_id,
-                "target_msg_id": comment_msg.id,
-            }
-            if len(COMMENT_LOG_MAP) > 5000:
-                COMMENT_LOG_MAP.clear()
-
-        asyncio.create_task(_send_success_log())
-
-    except Exception as e:
-        print(f"[❌ ERROR KESELURUHAN] {e}")
+import dinamis
+dinamis.pasang(sys.modules[__name__])
 
 # ==========================================
 # 8. RUNNER
@@ -1220,6 +831,8 @@ async def main():
                 print(f"❌ Userbot {idx} session tidak valid!")
         except Exception as e:
             print(f"❌ Userbot {idx} gagal connect: {e}")
+
+    await dinamis.mulai()
 
     tasks = [run_client_forever(u, f"Userbot {i}") for i, u in enumerate(ubots, start=1)]
     tasks.append(run_client_forever(bot, "Bot Notifikasi"))
